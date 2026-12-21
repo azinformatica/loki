@@ -20,7 +20,14 @@
         </az-aside>
 
         <v-app-bar app height="60" class="toolbar">
-            <v-icon v-if="$vuetify.breakpoint.xsOnly" class="mobile_menu" @click="showAside()">mdi-menu</v-icon>
+            <v-icon
+                v-if="$vuetify.breakpoint.xsOnly"
+                class="mobile_menu"
+                :aria-label="accessible ? menuButtonLabel : undefined"
+                @click="showAside()"
+            >
+                mdi-menu
+            </v-icon>
             <img class="mobile" :src="logoMobile" />
             <div class="top-search">
                 <div class="input-search">
@@ -49,7 +56,7 @@
         </v-app-bar>
         <v-main>
             <v-container fluid class="container">
-                <az-alert />
+                <az-alert :accessible="accessible" />
                 <slot />
                 <v-footer app inset>
                     <az-file-progress></az-file-progress>
@@ -69,6 +76,14 @@ import AzNotification from '../AzNotification'
 export default {
     components: { AzNotification, AzLoading, AzAlert, AzFileProgress },
     props: {
+        accessible: {
+            type: Boolean,
+            default: false,
+        },
+        menuButtonLabel: {
+            type: String,
+            default: 'Abrir menu',
+        },
         showMainAction: {
             type: Boolean,
             default: true,

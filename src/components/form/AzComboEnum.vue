@@ -12,7 +12,7 @@
         :error-messages="errors.collect(`${name}`)"
         :disabled="disabled"
         :persistentPlaceholder="persistentPlaceholder"
-        :dense="dense"
+        :aria-required="accessible && isRequired ? 'true' : undefined"
     >
         <template v-slot:label if="this.$slots['label']">
             <slot name="label" />
@@ -85,9 +85,9 @@ export default {
         },
         persistentPlaceholder: {
             type: Boolean,
-            default: true,
+            default: undefined,
         },
-        dense: {
+        accessible: {
             type: Boolean,
             default: false,
         },

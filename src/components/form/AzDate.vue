@@ -2,7 +2,6 @@
     <div style="display: flex">
         <div v-bind:style="dateTime ? 'width: 60%' : 'width: 100%'">
             <v-dialog
-                :aria-required="isRequired ? 'true' : 'false'"
                 ref="menu"
                 :close-on-content-click="false"
                 v-model="dialogDate"
@@ -15,20 +14,20 @@
                 v-if="!isDisabled"
             >
                 <v-date-picker
-                    :aria-required="isRequired ? 'true' : 'false'"
                     v-model="date"
                     :value="value"
                     :locale="currentLanguage"
                     @input="updateModelDate($event), pickDateEvent()"
                     :min="minDate"
                     :max="maxDate"
-                    :persistentPlaceholder="persistentPlaceholder"
                     class="az-date"
                 />
             </v-dialog>
             <v-text-field
+                ref="dateInput"
                 :aria-label="ariaLabel"
-                :aria-required="isRequired ? 'true' : 'false'"
+                :aria-required="accessible && isRequired ? 'true' : undefined"
+                :aria-describedby="accessible ? formatHintId : undefined"
                 v-validate="checkDate"
                 @focus="changeFocus"
                 @blur="changeFocus"
@@ -42,7 +41,6 @@
                 :min-date="minDate"
                 :max-date="maxDate"
                 :persistentPlaceholder="persistentPlaceholder"
-                :dense="dense"
                 append-icon="mdi-calendar"
                 class="az-date-date-input"
                 @click:append="openMenuDate"
@@ -55,18 +53,13 @@
                     <slot name="append-outer" />
                 </template>
                 <template v-slot:append v-if="this.$slots['append']">
-                    <v-btn
-                        icon
-                        small
-                        @click="openMenuDate"
-                        @keydown.enter.prevent.stop="openMenuDate"
-                        @keyup.enter.prevent.stop
-                    >
+                    <v-btn icon @click="openMenuDate">
                         <v-icon small>mdi-calendar</v-icon>
                     </v-btn>
                     <slot name="append" />
                 </template>
             </v-text-field>
+            <span v-if="accessible" :id="formatHintId" class="az-date-sr-only">{{ computedFormatHint }}</span>
         </div>
         <div v-if="dateTime" style="margin-left: 10px; width: 40%">
             <v-dialog
@@ -99,7 +92,6 @@
                 v-model="timeFormatted"
                 v-mask="'##:##'"
                 :placeholder="placeholderHour"
-                :dense="dense"
                 append-icon="mdi-clock-outline"
                 class="az-date-time-input"
                 @click:append="openMenuTime"
@@ -116,7 +108,7 @@ export default {
         ariaLabel: {
             type: String,
             required: false,
-            default: null
+            default: null,
         },
         dateFormat: {
             type: String,
@@ -173,11 +165,19 @@ export default {
         },
         persistentPlaceholder: {
             type: Boolean,
-            default: true,
+            default: undefined,
         },
-        dense: {
+        accessible: {
             type: Boolean,
             default: false,
+        },
+        calendarButtonLabel: {
+            type: String,
+            default: null,
+        },
+        formatHint: {
+            type: String,
+            default: null,
         },
     },
     inject: ['$validator'],
@@ -197,9 +197,26 @@ export default {
                 'MM/DD/YYYY': 'YYYY-DD-MM',
             },
             focus: false,
+            calendarFocusTimer: null,
         }
     },
     computed: {
+        formatHintId() {
+            return `az-date-format-hint-${this._uid}`
+        },
+        computedCalendarButtonLabel() {
+            if (this.calendarButtonLabel) return this.calendarButtonLabel
+            const fieldName = this.ariaLabel || this.label
+            return fieldName ? `Abrir calendário de ${fieldName}` : 'Abrir calendário'
+        },
+        computedClockButtonLabel() {
+            const fieldName = this.ariaLabel || this.label
+            return fieldName ? `Abrir relógio de ${fieldName}` : 'Abrir relógio'
+        },
+        computedFormatHint() {
+            if (this.formatHint) return this.formatHint
+            return this.dateFormat === 'MM/DD/YYYY' ? 'Formato mês, dia e ano.' : 'Formato dia, mês e ano.'
+        },
         reverseDateFormat() {
             return this.reverseDateFormatObj[this.dateFormat]
         },
@@ -247,9 +264,23 @@ export default {
                 this.dateFormatted = null
             }
         },
+        dialogDate(opened) {
+            if (!this.accessible) return
+            if (opened) {
+                this.focusDayInCalendar()
+            } else {
+                this.focusDateInput()
+            }
+        },
     },
     mounted() {
-        this.alterTabIndexFromAppendButtons()
+        this.describeOpenButtons()
+    },
+    updated() {
+        this.describeOpenButtons()
+    },
+    beforeDestroy() {
+        clearTimeout(this.calendarFocusTimer)
     },
     methods: {
         getFormattedDate(day, month, year) {
@@ -272,7 +303,6 @@ export default {
         },
         pickDateEvent() {
             this.dialogDate = false
-            this.focarInput()
         },
         validateAndParseDate(date) {
             if (!date || !this.dateStringIsValid(date) || this.dateMaxIsAllowed(date) || this.dateMinIsAllowed(date)) {
@@ -367,23 +397,23 @@ export default {
         },
         openMenuDate() {
             this.dialogDate = true
-            this.focarCalendario()
         },
-        focarCalendario() {
-            this.$nextTick(() => {
-                setTimeout(() => {
-                    const classDialogDatePicker = '.v-dialog--active .v-date-picker-table button'
-
-                    const activeBtn =
-                        document.querySelector(classDialogDatePicker + '.v-btn--active') ||
-                        document.querySelector(classDialogDatePicker)
-                    if (activeBtn) activeBtn.focus()
-                }, 300)
-            })
+        focusDayInCalendar() {
+            clearTimeout(this.calendarFocusTimer)
+            this.calendarFocusTimer = setTimeout(() => {
+                const calendar = this.$refs.menu && this.$refs.menu.$refs && this.$refs.menu.$refs.content
+                if (!calendar) return
+                const day =
+                    calendar.querySelector('.v-date-picker-table .v-btn--active') ||
+                    calendar.querySelector('.v-date-picker-table .v-date-picker-table__current') ||
+                    calendar.querySelector('.v-date-picker-table .v-btn:not([disabled])')
+                if (day) day.focus()
+            }, 200)
         },
-        focarInput() {
+        focusDateInput() {
+            clearTimeout(this.calendarFocusTimer)
             this.$nextTick(() => {
-                const input = this.$el.querySelector('.az-date-date-input input')
+                const input = this.$refs.dateInput && this.$refs.dateInput.$refs.input
                 if (input) input.focus()
             })
         },
@@ -540,15 +570,16 @@ export default {
             }
             return false
         },
-        alterTabIndexFromAppendButtons() {
-            const bottonsDate = document.querySelectorAll('.az-date-date-input .v-input__append-inner .v-icon')
-            bottonsDate.forEach((btn) => {
-                btn.tabIndex = '-1'
-            })
-            const bottonsTime = document.querySelectorAll('.az-date-time-input .v-input__append-inner .v-icon')
-            bottonsTime.forEach((btn) => {
-                btn.tabIndex = '-1'
-            })
+        describeOpenButtons() {
+            this.describeOpenButton('.az-date-date-input', this.computedCalendarButtonLabel, this.dialogDate)
+            this.describeOpenButton('.az-date-time-input', this.computedClockButtonLabel, this.dialogTime)
+        },
+        describeOpenButton(inputSelector, label, expanded) {
+            const button = this.$el.querySelector(`${inputSelector} .v-input__icon--append .v-icon`)
+            if (!button) return
+            button.setAttribute('aria-label', label)
+            button.setAttribute('aria-haspopup', 'dialog')
+            button.setAttribute('aria-expanded', String(expanded))
         },
         changeFocus(event) {
             if (event.type === 'focus') {
@@ -562,6 +593,17 @@ export default {
 </script>
 
 <style lang="stylus">
+.az-date-sr-only
+    position absolute !important
+    width 1px !important
+    height 1px !important
+    padding 0 !important
+    margin -1px !important
+    overflow hidden !important
+    clip rect(0, 0, 0, 0) !important
+    white-space nowrap !important
+    border 0 !important
+
 .az-date
     .v-picker__title
         padding 10px 15px
@@ -578,4 +620,3 @@ export default {
         -ms-flex-pack center
         justify-content center
 </style>
-
