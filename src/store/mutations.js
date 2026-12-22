@@ -93,7 +93,7 @@ export default {
 
     [mutationTypes.SHOW_ALERT](
         state,
-        { message, type, hasButtom, style, styleButtom, iconColor, mensageButtom, timeOut, styleButtomClose }
+        { message, type, hasButtom, style, styleButtom, iconColor, mensageButtom, timeOut, styleButtomClose, interrupt }
     ) {
         state.alert = {
             message,
@@ -105,6 +105,7 @@ export default {
             mensageButtom,
             timeOut,
             styleButtomClose,
+            interrupt,
         }
     },
     [mutationTypes.ROLLBACK_ACTION](state, rollback) {

@@ -22,7 +22,16 @@
                 />
             </div>
 
-            <v-btn class="icon-search" fab dark small depressed color="primary" @click="simpleSearch()">
+            <v-btn
+                class="icon-search"
+                fab
+                dark
+                small
+                depressed
+                color="primary"
+                :aria-label="accessible ? searchButtonLabel : undefined"
+                @click="simpleSearch()"
+            >
                 <v-icon small>mdi-magnify</v-icon>
             </v-btn>
         </div>
@@ -78,6 +87,14 @@ export default {
         },
         keepSearchText: {
             type: Boolean,
+        },
+        accessible: {
+            type: Boolean,
+            default: false,
+        },
+        searchButtonLabel: {
+            type: String,
+            default: 'Pesquisar',
         },
     },
     data() {

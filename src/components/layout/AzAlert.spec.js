@@ -81,6 +81,16 @@ describe('AzAlert', () => {
             expect(wrapper.find('[role="status"]').text()).toBe('')
         })
 
+        it('Announces success in the assertive live region when the alert asks to interrupt', async () => {
+            wrapper = mountComponent({ accessible: true })
+            await showAlert({ message: 'Importação concluída.', type: 'success', interrupt: true })
+            jest.runAllTimers()
+            await wrapper.vm.$nextTick()
+
+            expect(wrapper.find('[role="alert"]').text()).toBe('Importação concluída.')
+            expect(wrapper.find('[role="status"]').text()).toBe('')
+        })
+
         it('Shows the status icon and names the close button', async () => {
             wrapper = mountComponent({ accessible: true })
             await showAlert({ message: 'Agenda salva.', type: 'success' })

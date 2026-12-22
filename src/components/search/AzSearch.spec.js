@@ -73,4 +73,22 @@ describe('AzSearch', () => {
         wrapperFull.find('.ad-search').trigger('click.native')
         expect(wrapperFull.vm.advancedSearch).toBeCalled()
     })
+
+    describe('Accessibility', () => {
+        it('Does not name the search button when accessible is not set', () => {
+            expect(wrapper.find('.icon-search').attributes('aria-label')).toBeUndefined()
+        })
+
+        it('Names the search button when accessible is set', async () => {
+            await wrapper.setProps({ accessible: true })
+
+            expect(wrapper.find('.icon-search').attributes('aria-label')).toBe('Pesquisar')
+        })
+
+        it('Uses the custom search button label', async () => {
+            await wrapper.setProps({ accessible: true, searchButtonLabel: 'Pesquisar patrimônios' })
+
+            expect(wrapper.find('.icon-search').attributes('aria-label')).toBe('Pesquisar patrimônios')
+        })
+    })
 })

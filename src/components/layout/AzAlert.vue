@@ -119,7 +119,7 @@ export default {
                     this.styleButtomClose = alert.styleButtomClose
                     this.alertIcon = alert.icon || ''
                     if (this.accessible) {
-                        this.announce(alert.message, alert.type === ERROR_TYPE)
+                        this.announce(alert.message, alert.type === ERROR_TYPE || alert.interrupt === true)
                     }
                 }
             }
