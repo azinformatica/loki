@@ -11,6 +11,8 @@
         :name="name"
         :error-messages="errors.collect(`${name}`)"
         :disabled="disabled"
+        :persistentPlaceholder="persistentPlaceholder"
+        :aria-required="accessible && isRequired ? 'true' : undefined"
     >
         <template v-slot:label if="this.$slots['label']">
             <slot name="label" />
@@ -80,6 +82,14 @@ export default {
         insertNullItem: {
             type: Boolean,
             default: true,
+        },
+        persistentPlaceholder: {
+            type: Boolean,
+            default: undefined,
+        },
+        accessible: {
+            type: Boolean,
+            default: false,
         },
     },
     inject: ['$validator'],

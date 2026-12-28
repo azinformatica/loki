@@ -14,14 +14,16 @@
         </az-aside>
 
         <v-app-bar app height="60" class="toolbar">
-            <v-icon class="mobile_menu" @click="showAside()">mdi-menu</v-icon>
+            <v-icon class="mobile_menu" :aria-label="accessible ? menuButtonLabel : undefined" @click="showAside()">
+                mdi-menu
+            </v-icon>
             <az-title />
             <v-spacer></v-spacer>
             <az-avatar />
         </v-app-bar>
         <v-main>
             <v-container fluid class="container">
-                <az-alert />
+                <az-alert :accessible="accessible" />
                 <slot />
                 <v-footer app inset>
                     <az-file-progress></az-file-progress>
@@ -39,6 +41,16 @@ import mutationTypes from '../../../store/mutation-types'
 
 export default {
     components: { AzLoading, AzAlert, AzFileProgress },
+    props: {
+        accessible: {
+            type: Boolean,
+            default: false,
+        },
+        menuButtonLabel: {
+            type: String,
+            default: 'Abrir menu',
+        },
+    },
     methods: {
         showAside() {
             this.$store.commit(mutationTypes.SET_ASIDE_HIDE, true)
